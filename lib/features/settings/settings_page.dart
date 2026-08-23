@@ -171,36 +171,60 @@ class SettingsPage extends ConsumerWidget {
   void _showVibrationLogs(BuildContext context) async {
     final logs = await VibrationLogger.getLogs();
     if (!context.mounted) return;
-    
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       builder: (context) {
-        return Container(
-          height: MediaQuery.of(context).size.height * 0.8,
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Vibration History', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
-              Expanded(
-                child: logs.isEmpty
-                    ? const Center(child: Text('No vibration events logged.'))
-                    : ListView.separated(
-                        itemCount: logs.length,
-                        separatorBuilder: (_, __) => const Divider(),
-                        itemBuilder: (context, index) {
-                          return ListTile(
-                            leading: const Icon(Icons.vibration, color: Colors.orange),
-                            title: Text(logs[index]),
-                          );
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.8,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Vibration History',
+                          style: TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.bold)),
+                      TextButton.icon(
+                        icon: const Icon(Icons.delete_outline,
+                            color: Colors.red),
+                        label: const Text('Clear',
+                            style: TextStyle(color: Colors.red)),
+                        onPressed: () async {
+                          await VibrationLogger.clearLogs();
+                          setModalState(() => logs.clear());
                         },
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: logs.isEmpty
+                        ? const Center(
+                            child: Text('No vibration events logged.'))
+                        : ListView.separated(
+                            itemCount: logs.length,
+                            separatorBuilder: (_, __) => const Divider(),
+                            itemBuilder: (context, index) {
+                              return ListTile(
+                                leading: const Icon(Icons.vibration,
+                                    color: Colors.orange),
+                                title: Text(logs[index]),
+                              );
+                            },
+                          ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

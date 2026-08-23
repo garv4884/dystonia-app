@@ -8,7 +8,6 @@ import '../control/control_page.dart';
 import '../emergency/emergency_page.dart';
 import '../settings/settings_page.dart';
 import 'dashboard_page.dart';
-import 'location_page.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -18,11 +17,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  // 4 tabs: Home (0), Control (1), SOS (2), Settings (3)
   final List<Widget> _pages = [
     const DashboardPage(),
     const ControlPage(),
     const EmergencyPage(),
-    const LocationPage(),
     const SettingsPage(),
   ];
 
@@ -31,7 +30,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final selectedIndex = ref.watch(homeIndexProvider);
 
     ref.listen<BluetoothState>(bluetoothProvider, (previous, next) {
-      if (next.hardwareStatus['flip'] == true && (previous == null || previous.hardwareStatus['flip'] != true)) {
+      if (next.hardwareStatus['flip'] == true &&
+          (previous == null || previous.hardwareStatus['flip'] != true)) {
         VibrationService.alarm();
         _showFlipDialog();
       }
@@ -71,11 +71,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             label: 'SOS',
           ),
           NavigationDestination(
-            icon: Icon(Icons.location_on_outlined),
-            selectedIcon: Icon(Icons.location_on),
-            label: 'Location',
-          ),
-          NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
             label: 'Settings',
@@ -97,7 +92,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Text('CHAIR FLIPPED!'),
           ],
         ),
-        content: const Text('Emergency detected: The wheelchair has toppled. Emergency contacts have been notified.'),
+        content: const Text(
+            'Emergency detected: The wheelchair has toppled. Emergency contacts have been notified.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

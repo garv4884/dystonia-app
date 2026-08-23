@@ -180,10 +180,11 @@ class BluetoothNotifier extends Notifier<BluetoothState> {
 
   Future<void> sendJoystickData(double x, double y) async {
     if (_commandCharacteristic != null && state.status == ConnectionStatus.connected) {
+      // Normalize speed mode to lowercase so ESP32 firmware receives 'slow'/'normal'/'fast'
       String data = json.encode({
-        'x': x, 
-        'y': y, 
-        'speed': state.speedMode,
+        'x': x,
+        'y': y,
+        'speed': state.speedMode.toLowerCase(),
       });
       await _commandCharacteristic!.write(utf8.encode(data), withoutResponse: true);
     }
