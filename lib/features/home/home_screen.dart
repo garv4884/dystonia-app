@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:animations/animations.dart';
 import '../connectivity/bluetooth_provider.dart';
-import '../../core/vibration_service.dart';
+import '../../core/emergency_service.dart';
 import '../../providers/home_index_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../control/control_page.dart';
 import '../emergency/emergency_page.dart';
 import '../settings/settings_page.dart';
@@ -28,14 +29,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final selectedIndex = ref.watch(homeIndexProvider);
+    final btState = ref.watch(bluetoothProvider);
 
+    // Listen for flip detection — send BLE alarm (no phone vibration) + show dialog
     ref.listen<BluetoothState>(bluetoothProvider, (previous, next) {
       if (next.hardwareStatus['flip'] == true &&
           (previous == null || previous.hardwareStatus['flip'] != true)) {
-        VibrationService.alarm();
+        // Sound buzzer on the wheelchair (no phone vibration)
+        EmergencyService.triggerBLEAlarm(ref);
         _showFlipDialog();
+
+        // Auto-notify emergency contacts if flip alarm is enabled in settings
+        final settings = ref.read(settingsProvider);
+        if (settings.flipAlarmNotify) {
+          final allSMS = [
+            if (settings.primaryCallContact.isNotEmpty)
+              settings.primaryCallContact,
+            ...settings.smsContacts,
+          ];
+          if (allSMS.isNotEmpty) {
+            EmergencyService.sendSMSToAll(
+              allSMS,
+              'ALERT: The wheelchair has tipped over! Please check immediately.',
+            );
+          }
+        }
       }
     });
+
+    // Determine nav bar indicator for control tab
+    final isLocked = btState.isEmergencyLocked;
+    final isReconnecting = btState.isReconnecting;
 
     return Scaffold(
       body: PageTransitionSwitcher(
@@ -54,23 +78,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onDestinationSelected: (index) {
           ref.read(homeIndexProvider.notifier).setIndex(index);
         },
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.gamepad_outlined),
-            selectedIcon: Icon(Icons.gamepad),
-            label: 'Control',
+            icon: isLocked
+                ? const Icon(Icons.lock, color: Colors.orange)
+                : isReconnecting
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.gamepad_outlined),
+            selectedIcon: isLocked
+                ? const Icon(Icons.lock, color: Colors.orange)
+                : const Icon(Icons.gamepad),
+            label: isLocked ? 'Locked' : 'Control',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.warning_amber_rounded),
-            selectedIcon: Icon(Icons.warning_rounded, color: Colors.red),
+            selectedIcon:
+                Icon(Icons.warning_rounded, color: Colors.red),
             label: 'SOS',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
             label: 'Settings',
@@ -93,11 +128,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         content: const Text(
-            'Emergency detected: The wheelchair has toppled. Emergency contacts have been notified.'),
+            'Emergency detected: The wheelchair has tipped over. '
+            'The chair alarm has been triggered and emergency contacts have been notified.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('DISMISS ALARM'),
+            child: const Text('DISMISS'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              Navigator.pop(context);
+              ref.read(homeIndexProvider.notifier).setIndex(2);
+            },
+            child: const Text('GO TO SOS', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),

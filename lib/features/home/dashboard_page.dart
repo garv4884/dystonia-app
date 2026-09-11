@@ -40,7 +40,7 @@ class DashboardPage extends ConsumerWidget {
           children: [
             _buildStatusCard(context, ref, btState),
             const SizedBox(height: 20),
-            _buildBatteryCard(battery),
+            _buildBatteryCard(context, battery),
             const SizedBox(height: 20),
             const Text(
               'Quick Actions',
@@ -49,7 +49,7 @@ class DashboardPage extends ConsumerWidget {
             const SizedBox(height: 12),
             _buildQuickActionGrid(context, ref),
             const SizedBox(height: 20),
-            _buildHardwareMonitor(btState),
+            _buildHardwareMonitor(context, btState),
           ],
         ),
       ),
@@ -97,7 +97,7 @@ class DashboardPage extends ConsumerWidget {
                         ? state.device?.name ?? 'Unknown Device'
                         : 'Pair your device in settings',
                     style:
-                        TextStyle(color: Colors.white.withOpacity(0.6)),
+                        TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
                   ),
                 ],
               ),
@@ -115,7 +115,7 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildBatteryCard(int level) {
+  Widget _buildBatteryCard(BuildContext context, int level) {
     Color batteryColor = AppColors.batteryFull;
     if (level < 20) {
       batteryColor = AppColors.batteryLow;
@@ -148,7 +148,7 @@ class DashboardPage extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: level / 100,
                 minHeight: 12,
-                backgroundColor: Colors.white.withOpacity(0.1),
+                backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
                 valueColor: AlwaysStoppedAnimation<Color>(batteryColor),
               ),
             ),
@@ -156,7 +156,7 @@ class DashboardPage extends ConsumerWidget {
             Text(
               '~${(level * 0.1).toStringAsFixed(1)} hours remaining',
               style: TextStyle(
-                  color: Colors.white.withOpacity(0.6), fontSize: 12),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12),
             ),
           ],
         ),
@@ -217,7 +217,7 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildHardwareMonitor(BluetoothState btState) {
+  Widget _buildHardwareMonitor(BuildContext context, BluetoothState btState) {
     final status = btState.hardwareStatus;
     final isConnected = btState.status == ConnectionStatus.connected;
 
@@ -233,6 +233,7 @@ class DashboardPage extends ConsumerWidget {
             physics: const NeverScrollableScrollPhysics(),
             children: [
               _buildMonitorItem(
+                  context,
                   'Motors',
                   isConnected
                       ? (status['motors'] ?? 'Online')
@@ -241,6 +242,7 @@ class DashboardPage extends ConsumerWidget {
                   isConnected ? AppColors.success : Colors.grey),
               const Divider(height: 1),
               _buildMonitorItem(
+                  context,
                   'Sensors',
                   isConnected
                       ? (status['sensors'] ?? 'Online')
@@ -249,6 +251,7 @@ class DashboardPage extends ConsumerWidget {
                   isConnected ? AppColors.success : Colors.grey),
               const Divider(height: 1),
               _buildMonitorItem(
+                  context,
                   'ESP32 Temp',
                   isConnected ? '${status['temp'] ?? 0}°C' : 'N/A',
                   Icons.thermostat,
@@ -261,9 +264,9 @@ class DashboardPage extends ConsumerWidget {
   }
 
   Widget _buildMonitorItem(
-      String label, String value, IconData icon, Color statusColor) {
+      BuildContext context, String label, String value, IconData icon, Color statusColor) {
     return ListTile(
-      leading: Icon(icon, color: Colors.white.withOpacity(0.6)),
+      leading: Icon(icon, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
       title: Text(label),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

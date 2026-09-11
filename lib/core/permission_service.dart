@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class PermissionService {
   static Future<bool> requestBluetoothPermissions() async {
+    if (kIsWeb) return true; // Permissions not handled via permission_handler on Web
     // Requesting core permissions for BT and Location
     // (Location is needed for scanning on many Android versions)
     final statuses = await [
